@@ -20,16 +20,31 @@ import { dirname } from "node:path";
 const LINE =
   "★☆☆☆☆ He paused my 200-foot death fall for Photo Mode, fixed the sunset, added a filter. No rescue, but my corpse got 412 likes. Would not die for him again.";
 
-function main(): void {
-  if (LINE.length < 1 || LINE.length > 199) {
-    throw new Error(`Line length ${LINE.length} is outside 1-199 characters.`);
+// Validate against the gate before writing anything. Length is counted
+// in Unicode code points (the star glyphs ★/☆ are one character each),
+// not UTF-16 code units, so the check matches how the gate counts.
+function validate(line: string): void {
+  const charCount = [...line].length;
+  if (charCount < 1 || charCount > 199) {
+    throw new Error(`Line length ${charCount} is outside 1-199 characters.`);
   }
-  if (LINE.trim().length === 0) {
+  if (line.trim().length === 0) {
     throw new Error("Line must not be only whitespace.");
   }
-  if (LINE.includes("\n") || LINE.includes("\r")) {
+  if (line !== line.trim()) {
+    throw new Error("Line must not have leading or trailing whitespace.");
+  }
+  if (line.includes("\n") || line.includes("\r")) {
     throw new Error("Line must be a single line.");
   }
+  // The Yelp star rating must open the review and carry the verdict.
+  if (!/^[★☆]{5} /.test(line)) {
+    throw new Error("Line must open with a five-star rating.");
+  }
+}
+
+function main(): void {
+  validate(LINE);
 
   const outPath = "/output/entry.txt";
   // Create /output if missing; never remove or replace the folder itself.
